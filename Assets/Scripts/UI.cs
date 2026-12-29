@@ -60,12 +60,12 @@ namespace UstaDoner
             stick = joy.gameObject.AddComponent<Joystick>();
             stick.knob = (RectTransform)knob;
 
-            action = Button(canvas, new Vector2(1, 0), new Vector2(-230, 230), new Vector2(300, 300), "", "#FFC83D", () => game.DoAction()).gameObject;
+            action = MakeButton(canvas, new Vector2(1, 0), new Vector2(-230, 230), new Vector2(300, 300), "", "#FFC83D", () => game.DoAction()).gameObject;
             action.GetComponent<Image>().sprite = circle;
             actionText = action.GetComponentInChildren<Text>();
             action.SetActive(false);
 
-            Button(canvas, Vector2.one, new Vector2(-110, -50), new Vector2(190, 90), "TELEFON", "#1F6B45", ShowPhone, true);
+            MakeButton(canvas, Vector2.one, new Vector2(-110, -50), new Vector2(190, 90), "TELEFON", "#1F6B45", ShowPhone, true);
         }
 
         static void Place(RectTransform r, Vector2 anchor, Vector2 pos) { r.anchorMin = r.anchorMax = anchor; r.anchoredPosition = pos; }
@@ -94,7 +94,7 @@ namespace UstaDoner
             return t;
         }
 
-        Button Button(Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string text, string color, UnityEngine.Events.UnityAction onClick, bool keep = false)
+        Button MakeButton(Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string text, string color, UnityEngine.Events.UnityAction onClick, bool keep = false)
         {
             var box = Box(parent, anchor, pos, size, color);
             var b = box.gameObject.AddComponent<Button>();
@@ -137,7 +137,7 @@ namespace UstaDoner
         }
 
         Button Row(Transform p, float x, float y, float w, string text, UnityEngine.Events.UnityAction onClick) =>
-            Button(p, new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(w, 120), text, "#B85C1E", onClick);
+            MakeButton(p, new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(w, 120), text, "#B85C1E", onClick);
 
         public void ShowIntro(bool hasSave)
         {
@@ -165,7 +165,7 @@ namespace UstaDoner
 
         public void ShowPhone()
         {
-            if (panel != null) return;
+            if (panel != null || !game.Running) return;
             game.Pause(true);
             DrawPhone();
         }
