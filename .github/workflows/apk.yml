@@ -1,0 +1,30 @@
+name: APK Derle
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: buildalon/unity-setup@v3
+        with:
+          unity-version: '6000.0.x'
+          build-targets: Android
+      - uses: buildalon/activate-unity-license@v3
+        with:
+          license: Personal
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+      - uses: buildalon/unity-action@v4
+        with:
+          build-target: Android
+          log-name: android-build
+          args: -quit -nographics -batchmode -executeMethod UstaDoner.EditorTools.Builder.Android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UstaDoner-apk
+          path: '**/Builds/*.apk'
+          if-no-files-found: error
