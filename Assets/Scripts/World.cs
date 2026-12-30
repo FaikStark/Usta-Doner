@@ -28,25 +28,13 @@ namespace UstaDoner
         }
     }
 
-    public class Car : MonoBehaviour
-    {
-        public float speed;
-        void Update()
-        {
-            var p = transform.position;
-            p.x += speed * Time.deltaTime;
-            if (p.x > 28) p.x = -28;
-            if (p.x < -28) p.x = 28;
-            transform.position = p;
-        }
-    }
-
     public class World
     {
         public readonly List<Station> stations = new List<Station>();
         public readonly List<Table> tables = new List<Table>();
         public readonly List<Rect> blocks = new List<Rect>(); // x-z duzleminde engeller
         public Transform spit, meat;
+        public readonly List<Vehicle> vehicles = new List<Vehicle>();
         Transform root;
 
         void Block(float x, float z, float w, float d) => blocks.Add(new Rect(x - w / 2, z - d / 2, w, d));
@@ -72,9 +60,11 @@ namespace UstaDoner
             for (int i = -1; i <= 1; i += 2)
             {
                 Block(i * 6.45f, -4.35f, 0.7f, 0.7f); Block(i * 6.4f, 2.4f, 0.8f, 0.8f);
-                Block(i * 10.6f, 2, 5.2f, 5.2f); Block(i * 16.2f, 2, 5.2f, 5.2f);
-                Block(i * 9.8f, -6, 1.8f, 0.7f); Block(i * 8.3f, -8.4f, 0.3f, 0.3f);
             }
+
+            // Mahalle (kendi modellerimiz)
+            Loader.Model(root, "mahalle", Vector3.zero, 0);
+            Block(-30, 10.3f, 45.6f, 23.4f); Block(30, 10.3f, 45.6f, 23.4f); // yan binalar (z -1.4'ten geriye)
 
             // Doner sisi
             spit = new GameObject("Sis").transform;
@@ -94,12 +84,30 @@ namespace UstaDoner
             MakeTable(new Vector3(4, 0, -1.2f));
 
             Art.Label(root, new Vector3(0, 3.25f, 4.66f), "USTA DÖNER", 0.11f, Art.Hex("#3A130C"));
-            Sign(-10.6f, "BERBER"); Sign(-16.2f, "ÇAY OCAĞI"); Sign(10.6f, "BAKKAL"); Sign(16.2f, "ÇARŞI ŞUBESİ\nSATILIK");
 
-            MakeCar("car_sedan", -10, -11, 5); MakeCar("car_taxi", 12, -13.2f, -4); MakeCar("car_hatchback", 6, -11, 6);
+            vehicles.Add(new Vehicle(root, "kurye_motoru", "Motora Bin", new Vector3(6, 0, -7.9f), 270));
+            vehicles.Add(new Vehicle(root, "sedan_beyaz", "Arabaya Bin", new Vector3(-9, -0.08f, -10.2f), 270));
+            vehicles.Add(new Vehicle(root, "coupe_mavi", "Arabaya Bin", new Vector3(13, -0.08f, -13.7f), 90));
+            vehicles.Add(new Vehicle(root, "arazi_beyaz", "Arabaya Bin", new Vector3(-20, -0.08f, -13.7f), 90));
+            vehicles.Add(new Vehicle(root, "sedan_lacivert", "Arabaya Bin", new Vector3(25, -0.08f, -10.2f), 270));
+
+            // Mahalle esnafi
+            Npc("BerberCemal", 11.5f, -2.9f, "BERBER CEMAL");
+            Npc("ManavGulsum", 17.8f, -3.1f, "MANAV GÜLSÜM");
+            Npc("BakkalHasan", 22.3f, -2.9f, "BAKKAL HASAN");
+            Npc("CayciYasar", 26.9f, -3.1f, "ÇAYCI YAŞAR");
+            Npc("KuryeTolga", 7.6f, -6.9f, "KURYE TOLGA");
         }
 
-        void Sign(float x, string name) => Art.Label(root, new Vector3(x, 2.35f, -0.97f), name, 0.06f, Color.white);
+        void Npc(string who, float x, float z, string label)
+        {
+            var p = Person.Create(root, who);
+            p.transform.localPosition = new Vector3(x, 0, z);
+            p.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            var t = Art.Label(root, new Vector3(x, p.Height + 0.25f, z), label, 0.028f, Color.white);
+            t.gameObject.AddComponent<FaceCamera>();
+            Block(x, z, 0.4f, 0.4f);
+        }
 
         void LoadLayout()
         {
@@ -138,18 +146,36 @@ namespace UstaDoner
             stations.Add(new Station { kind = Kind.Table, pos = p, table = t });
         }
 
-        void MakeCar(string model, float x, float z, float speed)
+        bool Solid2(Vector3 p, float r)
         {
-            var c = Models.Place(root, "city/" + model, new Vector3(x, 0, z), speed > 0 ? 90 : 270, false, 3f);
-            c.AddComponent<Car>().speed = speed;
-        }
-
-        public bool Blocked(Vector3 p, float r)
-        {
-            if (p.x < -20 || p.x > 20 || p.z < -14 || p.z > 4.7f) return true;
+            if (p.x < -50 || p.x > 50 || p.z < -17.8f || p.z > 4.9f) return true;
             foreach (var b in blocks)
                 if (p.x > b.xMin - r && p.x < b.xMax + r && p.z > b.yMin - r && p.z < b.yMax + r) return true;
             return false;
         }
+
+        public bool Blocked(Vector3 p, float r)
+        {
+            if (Solid2(p, r)) return true;
+            foreach (var v in vehicles) if (v.Covers(p, r * 0.5f)) return true;
+            return false;
+        }
+
+        public bool CanDrive(Vehicle self, Vector3 pos, Vector3 dir, float half, float r)
+        {
+            for (int k = -1; k <= 1; k++)
+            {
+                var p = pos + dir * half * k;
+                // arac dukkanin icine giremez
+                if (Solid2(p, r) || (p.z > -5.4f - r && Mathf.Abs(p.x) < 7.4f + r)) return false;
+                foreach (var v in vehicles) if (v != self && v.Covers(p, r * 0.6f)) return false;
+            }
+            return true;
+        }
+    }
+
+    public class FaceCamera : MonoBehaviour
+    {
+        void LateUpdate() { if (Camera.main != null) transform.rotation = Camera.main.transform.rotation; }
     }
 }

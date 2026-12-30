@@ -56,34 +56,6 @@ namespace UstaDoner
             return b;
         }
 
-        public static Transform Person(Transform parent, string model, bool chef)
-        {
-            var root = new GameObject(chef ? "Usta" : "Musteri").transform;
-            root.SetParent(parent, false);
-            Place(root, "people/" + model, Vector3.zero, 0, true, 1.7f);
-            if (chef)
-            {
-                Art.Shape(PrimitiveType.Cylinder, root, new Vector3(0, 1.75f, 0), new Vector3(0.5f, 0.08f, 0.5f), "#FFFFFF");
-                Art.Shape(PrimitiveType.Sphere, root, new Vector3(0, 1.95f, 0), new Vector3(0.62f, 0.34f, 0.62f), "#FFFFFF");
-                Art.Box(root, new Vector3(0, 0.46f, 0.25f), new Vector3(0.4f, 0.42f, 0.05f), "#FFF3D6");
-            }
-            Anim(root, "idle");
-            return root;
-        }
-
-        public static void Anim(Transform person, string clip)
-        {
-            var a = person.GetComponentInChildren<Animation>();
-            if (a == null) return;
-            foreach (AnimationState s in a)
-                if (s.name == clip || s.name.EndsWith("|" + clip))
-                {
-                    s.wrapMode = WrapMode.Loop;
-                    if (!a.IsPlaying(s.name)) a.CrossFade(s.name, 0.2f);
-                    return;
-                }
-        }
-
         // Puruzlu, dokulu doner kutlesi (torna mesh).
         public static GameObject Doner(Transform parent)
         {

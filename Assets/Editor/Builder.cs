@@ -17,10 +17,24 @@ namespace UstaDoner.EditorTools
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var importer = AssetImporter.GetAtPath(path) as ModelImporter;
                 if (importer == null) continue;
-                bool person = path.Contains("/people/");
                 importer.materialImportMode = ModelImporterMaterialImportMode.None;
-                importer.importAnimation = person;
-                importer.animationType = person ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
+                importer.importAnimation = false;
+                importer.animationType = ModelImporterAnimationType.None;
+                importer.SaveAndReimport();
+            }
+            // karakter ve mahalle dokulari
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Char", "Assets/Resources/Tex/tr" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) continue;
+                bool person = path.Contains("/Char/");
+                importer.wrapMode = person ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                importer.maxTextureSize = person ? 2048 : 512;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.mipMapsPreserveCoverage = true;
+                importer.alphaTestReferenceValue = 0.45f;
+                importer.anisoLevel = 4;
                 importer.SaveAndReimport();
             }
         }

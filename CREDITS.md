@@ -1,4 +1,5 @@
-# 3D modeller (hepsi CC0)
+# 3D modeller
 
-- KayKit Restaurant Bits, City Builder Bits, Furniture Bits - Kay Lousberg (www.kaylousberg.com)
-- Mini Characters - Kenney (www.kenney.nl)
+- KayKit Restaurant Bits, Furniture Bits (CC0) - Kay Lousberg (www.kaylousberg.com)
+- Karakterler: oyun sahibinin verdiği görsellerden üretildi (tools/chars)
+- Sokak, binalar, araçlar: bu proje için kodla üretildi (tools/models)

@@ -1,18 +1,3 @@
-box 0 -0.5 0 64 0.4 44 #8DBB63
-box 0 -0.17 -7 64 0.2 4 #D9CFC0
-box 0 -0.06 -5.15 64 0.04 0.2 #A89F91
-box 0 -0.06 -8.95 64 0.04 0.2 #A89F91
-city/road_straight -30 -0.34 -12 90 w 6
-city/road_straight -24 -0.34 -12 90 w 6
-city/road_straight -18 -0.34 -12 90 w 6
-city/road_straight -12 -0.34 -12 90 w 6
-city/road_straight -6 -0.34 -12 90 w 6
-city/road_straight_crossing 0 -0.34 -12 90 w 6
-city/road_straight 6 -0.34 -12 90 w 6
-city/road_straight 12 -0.34 -12 90 w 6
-city/road_straight 18 -0.34 -12 90 w 6
-city/road_straight 24 -0.34 -12 90 w 6
-city/road_straight 30 -0.34 -12 90 w 6
 box -6.5 -0.05 -4.5 0.98 0.1 0.98 #F1DFC0
 box -6.5 -0.05 -3.5 0.98 0.1 0.98 #C9764F
 box -5.5 -0.05 -4.5 0.98 0.1 0.98 #C9764F
@@ -237,34 +222,7 @@ rest/crate_onions 6.4 0 2.4 0 w 0.75
 furn/pictureframe_large_A -1.75 1.4 4.9 180 h 1.1
 furn/pictureframe_medium 1.75 1.6 4.9 180 h 0.8
 box 0 0.01 -4.4 2.4 0.02 1 #8E1F17
-city/building_A -10.6 0 2 180 w 5.2
-city/building_B -16.2 0 2 180 w 5.2
-city/building_C 10.6 0 2 180 w 5.2
-city/building_D 16.2 0 2 180 w 5.2
-city/building_E -21.8 0 2 180 w 5.2
-city/building_F 21.8 0 2 180 w 5.2
 box -10.6 2.35 -0.85 4.4 0.75 0.14 #2E6FA8
 box -16.2 2.35 -0.85 4.4 0.75 0.14 #1F6B45
 box 10.6 2.35 -0.85 4.4 0.75 0.14 #C77B00
 box 16.2 2.35 -0.85 4.4 0.75 0.14 #5E6072
-city/building_E -22 0 11.5 180 w 4.8
-city/building_G -17 0 11.5 180 w 4.8
-city/building_H -12 0 11.5 180 w 4.8
-city/building_B -7 0 11.5 180 w 4.8
-city/building_A -2 0 11.5 180 w 4.8
-city/building_C 3 0 11.5 180 w 4.8
-city/building_F 8 0 11.5 180 w 4.8
-city/building_D 13 0 11.5 180 w 4.8
-city/building_A 18 0 11.5 180 w 4.8
-city/streetlight -8.3 0 -8.4 90 h 3.6
-city/streetlight 8.3 0 -8.4 90 h 3.6
-city/streetlight -19 0 -8.4 90 h 3.6
-city/streetlight 19 0 -8.4 90 h 3.6
-city/bench -9.8 0 -6 0 w 1.8
-city/bench 9.8 0 -6 0 w 1.8
-city/bush -13.4 0 -4.6 0 h 1.1
-city/bush 13.4 0 -4.6 0 h 1.1
-city/bush -8.3 0 -4.6 0 h 1.1
-city/bush 8.3 0 -4.6 0 h 1.1
-city/firehydrant 12 0 -8.5 0 h 0.75
-city/dumpster -19 0 -3 0 w 1.8

@@ -19,14 +19,20 @@ namespace UstaDoner
         public int[] drinks = new int[3];
         public bool hasJar;
 
-        Transform player, stage;
+        Transform stage, view;
+        Person chef;
+        Carried carried;
+        public Vehicle Driving { get; private set; }
+        public bool InMenu { get; private set; }
+        float yaw, pitch = 18, lookIdle, menuTime, lookPitch;
+        bool midDay; // gun baslamis, menuden donulebilir
         float spawnIn, cookTimer, cutTimer = -1;
         AudioSource audioSource;
         Station near;
 
         void Start()
         {
-            Application.targetFrameRate = 60;
+            Settings.Apply();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             audioSource = gameObject.AddComponent<AudioSource>();
             gameObject.AddComponent<AudioListener>();
@@ -34,19 +40,23 @@ namespace UstaDoner
             var cam = new GameObject("Kamera").AddComponent<Camera>();
             cam.tag = "MainCamera";
             cam.fieldOfView = 45;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Art.Hex("#A8D8F0");
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 220;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            RenderSettings.skybox = new Material(Shader.Find("UstaDoner/Gok"));
+            view = cam.transform;
             var sun = new GameObject("Gunes").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = Art.Hex("#FFF1D6");
-            sun.transform.rotation = Quaternion.Euler(50, -30, 0);
+            sun.transform.rotation = Quaternion.Euler(46, -26, 0);
             sun.intensity = 1.05f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.55f;
-            QualitySettings.shadows = ShadowQuality.All;
-            QualitySettings.shadowResolution = ShadowResolution.High;
-            QualitySettings.shadowDistance = 40;
-            QualitySettings.antiAliasing = 4;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.78f, 0.86f, 0.93f);
+            RenderSettings.fogStartDistance = 45;
+            RenderSettings.fogEndDistance = 190;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.72f, 0.75f, 0.82f);
             RenderSettings.ambientEquatorColor = new Color(0.6f, 0.55f, 0.5f);
@@ -56,17 +66,39 @@ namespace UstaDoner
             ui = gameObject.AddComponent<UI>();
             ui.Build(this);
             BuildStage();
+            DynamicGI.UpdateEnvironment();
+            ShowMenu();
+        }
+
+        public void ShowMenu()
+        {
+            Running = false;
+            InMenu = true;
+            if (Driving != null) { Driving.speed = 0; }
+            ui.SetDriving(false);
             ui.ShowIntro(SaveData.Exists);
         }
 
         void BuildStage()
         {
+            if (carried != null) Destroy(carried.gameObject);
             if (stage != null) Destroy(stage.gameObject);
             stage = new GameObject("Sahne").transform;
             world = new World(stage);
-            player = Models.Person(stage, "character-male-a", true);
-            player.position = new Vector3(-2, 0, 1.8f);
-            FollowCamera(true);
+            chef = Person.Create(stage, "KemalUsta");
+            chef.transform.position = new Vector3(0, 0, -3.4f);
+            carried = Carried.Create();
+            Driving = null;
+            yaw = 0; pitch = 18; lookPitch = 0;
+        }
+
+        public void Continue()
+        {
+            if (!midDay) { StartDay(); return; }
+            InMenu = false;
+            Running = true;
+            ui.ClosePanel();
+            ui.SetDriving(Driving != null);
         }
 
         public void NewGame() { SaveData.Delete(); data = new SaveData(); StartDay(); }
@@ -78,6 +110,8 @@ namespace UstaDoner
             doner = 0; drinks = new int[3]; hasJar = false; cooked = 4; cutTimer = -1; near = null;
             spawnIn = 3;
             Running = true;
+            InMenu = false;
+            midDay = true;
             ui.ClosePanel();
         }
 
@@ -109,8 +143,7 @@ namespace UstaDoner
             if (!Running) return;
             float dt = Time.deltaTime;
             clock += dt;
-            MovePlayer(dt);
-            FollowCamera(false);
+            if (Driving == null) MovePlayer(dt); else Drive(dt);
             world.spit.Rotate(0, 40 * dt, 0);
             float fat = 0.7f + 0.3f * cooked / 6f; // pisen porsiyon azaldikca doner incelir
             world.meat.localScale = new Vector3(fat, 1, fat);
@@ -133,7 +166,7 @@ namespace UstaDoner
                 spawnIn = Random.Range(20f, 32f) * (rush ? 0.5f : 1f) * Mathf.Lerp(1.4f, 0.7f, data.reputation / 100f);
             }
 
-            near = Nearest();
+            near = Driving == null ? Nearest() : null;
             if (cutTimer >= 0)
             {
                 if (near == null || near.kind != Kind.Grill) cutTimer = -1;
@@ -149,28 +182,172 @@ namespace UstaDoner
             if (clock >= DaySeconds) EndDay();
         }
 
+        void LateUpdate()
+        {
+            if (view == null || chef == null) return;
+            UpdateCamera();
+            bool first = Settings.Camera == CamMode.First && !InMenu;
+            chef.Visible(!first);
+            carried.Show(doner, drinks, hasJar, cutTimer >= 0, first && Driving == null, chef.transform, view);
+        }
+
         void MovePlayer(float dt)
         {
             var j = ui.stick.Value;
-            var move = new Vector3(j.x, 0, j.y) * 5f * dt;
-            if (move.sqrMagnitude < 0.000001f) { Models.Anim(player, "idle"); return; }
-            Models.Anim(player, "walk");
-            var p = player.position;
+            var move = Quaternion.Euler(0, Settings.Camera == CamMode.Top ? 0 : yaw, 0) * new Vector3(j.x, 0, j.y) * 4.2f * dt;
+            var t = chef.transform;
+            bool holding = doner > 0 || hasJar || drinks[0] + drinks[1] + drinks[2] > 0;
+            bool moving = move.sqrMagnitude > 0.000001f;
+            chef.pose = holding ? (moving ? Person.Pose.CarryWalk : Person.Pose.Carry) : (moving ? Person.Pose.Walk : Person.Pose.Idle);
+            if (Settings.Camera == CamMode.First) t.rotation = Quaternion.Euler(0, yaw, 0);
+            if (!moving) return;
+            var p = t.position;
             var px = p + new Vector3(move.x, 0, 0);
-            if (!world.Blocked(px, 0.3f)) p = px;
+            if (!world.Blocked(px, 0.28f)) p = px;
             var pz = p + new Vector3(0, 0, move.z);
-            if (!world.Blocked(pz, 0.3f)) p = pz;
-            player.position = p;
-            player.rotation = Quaternion.LookRotation(move);
+            if (!world.Blocked(pz, 0.28f)) p = pz;
+            t.position = p;
+            if (Settings.Camera != CamMode.First) t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(move), 14 * dt);
         }
 
-        void FollowCamera(bool snap)
+        // ---- arac ----
+        Vehicle NearVehicle()
         {
-            var cam = Camera.main;
-            if (cam == null) return;
-            var target = player.position + new Vector3(0, 10.5f, -8.5f);
-            cam.transform.position = snap ? target : Vector3.Lerp(cam.transform.position, target, 6 * Time.deltaTime);
-            cam.transform.rotation = Quaternion.Euler(50, 0, 0);
+            Vehicle best = null;
+            float bestD = 99;
+            foreach (var v in world.vehicles)
+            {
+                if (!v.Covers(chef.transform.position, 1.1f)) continue;
+                float d = (v.t.position - chef.transform.position).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = v; }
+            }
+            return best;
+        }
+
+        void Enter(Vehicle v)
+        {
+            Driving = v;
+            chef.transform.SetParent(v.t, false);
+            chef.transform.localRotation = Quaternion.identity;
+            chef.transform.localPosition = v.bike ? new Vector3(0, 0.3f, -0.15f) : new Vector3(0, -0.02f, -0.2f);
+            chef.pose = Person.Pose.Sit;
+            chef.gameObject.SetActive(v.bike);
+            yaw = v.heading; pitch = 16;
+            ui.SetDriving(true);
+            Horn();
+        }
+
+        public void ExitVehicle()
+        {
+            if (Driving == null) return;
+            var v = Driving;
+            if (Mathf.Abs(v.speed) > 1.5f) { ui.Toast("Önce dur"); return; }
+            v.speed = 0;
+            var rot = Quaternion.Euler(0, v.heading, 0);
+            Vector3[] spots = { new Vector3(1.6f, 0, 0), new Vector3(-1.6f, 0, 0), new Vector3(0, 0, -3f), new Vector3(0, 0, 3f) };
+            foreach (var o in spots)
+            {
+                var p = v.t.position + rot * o;
+                p.y = 0;
+                if (world.Blocked(p, 0.3f)) continue;
+                chef.transform.SetParent(stage, false);
+                chef.transform.position = p;
+                chef.transform.rotation = Quaternion.Euler(0, v.heading, 0);
+                chef.gameObject.SetActive(true);
+                Driving = null;
+                ui.SetDriving(false);
+                return;
+            }
+            ui.Toast("Burada inemezsin");
+        }
+
+        void Drive(float dt)
+        {
+            float gas, steer;
+            if (Settings.DriveButtons) { gas = ui.Gas; steer = ui.Steer; }
+            else { gas = ui.stick.Value.y; steer = ui.stick.Value.x; }
+            Driving.Drive(world, gas, steer, dt);
+        }
+
+        public void Horn()
+        {
+            Play(Driving != null && Driving.bike ? 520 : 300);
+            if (Settings.DoubleHorn) Invoke(nameof(SecondHorn), 0.2f);
+        }
+        void SecondHorn() => Play(Driving != null && Driving.bike ? 520 : 300);
+
+        // ---- kamera ----
+        public void Look(Vector2 delta)
+        {
+            float k = 0.04f + 0.035f * Settings.CamSpeed;
+            float scale = 1080f / Mathf.Max(1, Screen.height);
+            yaw += delta.x * scale * k;
+            pitch = Mathf.Clamp(pitch - delta.y * scale * k * 0.6f, 4, 55);
+            lookPitch = Mathf.Clamp(lookPitch - delta.y * scale * k * 0.6f, -35, 55);
+            lookIdle = 0;
+        }
+
+        public void NextCamera()
+        {
+            Settings.Camera = (CamMode)(((int)Settings.Camera + 1) % 3);
+            if (Driving == null) yaw = chef.transform.eulerAngles.y;
+            ui.Toast(CamName);
+        }
+
+        public static string CamName => Settings.Camera == CamMode.Third ? "3. ŞAHIS" : Settings.Camera == CamMode.First ? "1. ŞAHIS" : "TEPEDEN";
+
+        void UpdateCamera()
+        {
+            var cam = view.GetComponent<Camera>();
+            if (InMenu)
+            {
+                menuTime += Time.unscaledDeltaTime;
+                cam.fieldOfView = 50;
+                var from = new Vector3(Mathf.Sin(menuTime * 0.12f) * 3f - 1.5f, 2.6f, -10.5f);
+                view.position = from;
+                view.rotation = Quaternion.LookRotation(new Vector3(-1.2f, 1.5f, 0) - from);
+                return;
+            }
+            lookIdle += Time.deltaTime;
+            var mode = Settings.Camera;
+            cam.fieldOfView = mode == CamMode.First ? 70 : mode == CamMode.Third ? 60 : 45;
+            Transform body = Driving != null ? Driving.t : chef.transform;
+            if (mode == CamMode.Top)
+            {
+                view.position = Vector3.Lerp(view.position, body.position + new Vector3(0, 10.5f, -8.5f) * (Driving != null ? 1.3f : 1), 8 * Time.deltaTime);
+                view.rotation = Quaternion.Euler(50, 0, 0);
+                return;
+            }
+            if (Driving != null && lookIdle > 1.2f) yaw = Mathf.LerpAngle(yaw, Driving.heading, 3 * Time.deltaTime);
+            if (mode == CamMode.First)
+            {
+                if (Driving != null)
+                {
+                    view.position = Driving.t.TransformPoint(Driving.bike ? new Vector3(0, 1.55f, 0.1f) : new Vector3(0, 1.72f, 0.55f));
+                    view.rotation = Quaternion.Euler(lookPitch * 0.5f + 6, yaw, 0);
+                }
+                else
+                {
+                    view.position = chef.transform.position + new Vector3(0, chef.Height - 0.14f, 0);
+                    view.rotation = Quaternion.Euler(lookPitch, yaw, 0);
+                }
+                return;
+            }
+            float dist = Driving != null ? (Driving.bike ? 4.5f : 7f) : 3.9f;
+            var target = body.position + new Vector3(0, Driving != null ? 1.5f : 1.45f, 0);
+            var back = Quaternion.Euler(pitch, yaw, 0) * Vector3.back;
+            var pos = target;
+            // duvarlarin icine girmesin: adim adim uzaklas
+            for (float d = 0.4f; d <= dist; d += 0.2f)
+            {
+                var p = target + back * d;
+                bool outside = Mathf.Abs(p.x) > 7.3f && p.z > -1.3f && p.y < 12;
+                bool behind = Mathf.Abs(p.x) < 7.3f && p.z > 5f && p.y < 4;
+                if (outside || behind || p.z < -17.6f) break;
+                pos = p;
+            }
+            view.position = pos;
+            view.rotation = Quaternion.LookRotation(target + new Vector3(0, 0.1f, 0) - pos);
         }
 
         Station Nearest()
@@ -179,7 +356,7 @@ namespace UstaDoner
             float bestD = 2f;
             foreach (var s in world.stations)
             {
-                var d = s.pos - player.position;
+                var d = s.pos - chef.transform.position;
                 d.y = 0;
                 if (d.magnitude < bestD) { bestD = d.magnitude; best = s; }
             }
@@ -188,7 +365,8 @@ namespace UstaDoner
 
         string ActionText()
         {
-            if (near == null) return null;
+            if (Driving != null) return null;
+            if (near == null) { var v = NearVehicle(); return v != null ? v.title : null; }
             switch (near.kind)
             {
                 case Kind.Grill: return cutTimer >= 0 ? "Kesiliyor %" + (int)(cutTimer / 2.5f * 100) : "Döner Kes\n(" + cooked + " hazır)";
@@ -206,7 +384,8 @@ namespace UstaDoner
 
         public void DoAction()
         {
-            if (!Running || near == null) return;
+            if (!Running || Driving != null) return;
+            if (near == null) { var v = NearVehicle(); if (v != null) Enter(v); return; }
             switch (near.kind)
             {
                 case Kind.Grill:
@@ -287,6 +466,8 @@ namespace UstaDoner
         void EndDay()
         {
             Running = false;
+            midDay = false;
+            ui.SetDriving(false);
             string note = "";
             bool over = false;
             if (!data.DebtDone && data.day >= SaveData.DueDay[data.paidInstallments])
