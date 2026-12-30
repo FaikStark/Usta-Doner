@@ -40,8 +40,17 @@ namespace UstaDoner
             sun.type = LightType.Directional;
             sun.color = Art.Hex("#FFF1D6");
             sun.transform.rotation = Quaternion.Euler(50, -30, 0);
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.52f, 0.5f);
+            sun.intensity = 1.05f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.55f;
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowResolution = ShadowResolution.High;
+            QualitySettings.shadowDistance = 40;
+            QualitySettings.antiAliasing = 4;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.72f, 0.75f, 0.82f);
+            RenderSettings.ambientEquatorColor = new Color(0.6f, 0.55f, 0.5f);
+            RenderSettings.ambientGroundColor = new Color(0.35f, 0.3f, 0.26f);
 
             data = SaveData.Load();
             ui = gameObject.AddComponent<UI>();
@@ -55,8 +64,8 @@ namespace UstaDoner
             if (stage != null) Destroy(stage.gameObject);
             stage = new GameObject("Sahne").transform;
             world = new World(stage);
-            player = Art.Person(stage, "Usta", "#D7263D", true);
-            player.position = new Vector3(0, 0, 2);
+            player = Models.Person(stage, "character-male-a", true);
+            player.position = new Vector3(-2, 0, 1.8f);
             FollowCamera(true);
         }
 
@@ -103,6 +112,8 @@ namespace UstaDoner
             MovePlayer(dt);
             FollowCamera(false);
             world.spit.Rotate(0, 40 * dt, 0);
+            float fat = 0.7f + 0.3f * cooked / 6f; // pisen porsiyon azaldikca doner incelir
+            world.meat.localScale = new Vector3(fat, 1, fat);
 
             // Ocak kendi kendine pisirir
             if (cooked < 6 && data.meat > cooked)
@@ -142,7 +153,8 @@ namespace UstaDoner
         {
             var j = ui.stick.Value;
             var move = new Vector3(j.x, 0, j.y) * 5f * dt;
-            if (move.sqrMagnitude < 0.000001f) return;
+            if (move.sqrMagnitude < 0.000001f) { Models.Anim(player, "idle"); return; }
+            Models.Anim(player, "walk");
             var p = player.position;
             var px = p + new Vector3(move.x, 0, 0);
             if (!world.Blocked(px, 0.3f)) p = px;

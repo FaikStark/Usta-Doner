@@ -9,11 +9,28 @@ namespace UstaDoner.EditorTools
 {
     public static class Builder
     {
+        static void ImportModels()
+        {
+            AssetDatabase.Refresh();
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/Resources/Models" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (importer == null) continue;
+                bool person = path.Contains("/people/");
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.importAnimation = person;
+                importer.animationType = person ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
+                importer.SaveAndReimport();
+            }
+        }
+
         [MenuItem("Usta Döner/APK Derle")]
         public static void Android()
         {
             Directory.CreateDirectory("Assets/Resources");
             Directory.CreateDirectory("Assets/Scenes");
+            ImportModels();
             // Standard shader build'e girsin diye temel materyal asset olarak uretilir.
             if (AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Base.mat") == null)
                 AssetDatabase.CreateAsset(new Material(Shader.Find("Standard")), "Assets/Resources/Base.mat");

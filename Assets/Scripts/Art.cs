@@ -46,24 +46,19 @@ namespace UstaDoner
             return t;
         }
 
-        public static Transform Person(Transform parent, string name, string shirt, bool chef)
+        // Kose yuvarlatmali, 9 parcali arayuz gorseli
+        public static Sprite Rounded()
         {
-            var root = new GameObject(name).transform;
-            root.SetParent(parent, false);
-            Shape(PrimitiveType.Capsule, root, new Vector3(0, 0.75f, 0), new Vector3(0.65f, 0.55f, 0.5f), shirt);
-            Box(root, new Vector3(-0.16f, 0.18f, 0), new Vector3(0.2f, 0.36f, 0.24f), "#33415C");
-            Box(root, new Vector3(0.16f, 0.18f, 0), new Vector3(0.2f, 0.36f, 0.24f), "#33415C");
-            Shape(PrimitiveType.Sphere, root, new Vector3(0, 1.55f, 0), Vector3.one * 0.5f, "#E8B48A");
-            Box(root, new Vector3(-0.1f, 1.6f, 0.23f), Vector3.one * 0.07f, "#201410");
-            Box(root, new Vector3(0.1f, 1.6f, 0.23f), Vector3.one * 0.07f, "#201410");
-            Box(root, new Vector3(0, 1.45f, 0.24f), new Vector3(0.26f, 0.06f, 0.06f), "#3A2218");
-            if (chef)
-            {
-                Shape(PrimitiveType.Cylinder, root, new Vector3(0, 1.88f, 0), new Vector3(0.38f, 0.14f, 0.38f), "#FFFFFF");
-                Box(root, new Vector3(0, 0.7f, 0.26f), new Vector3(0.42f, 0.6f, 0.04f), "#FFF3D6");
-            }
-            else Shape(PrimitiveType.Sphere, root, new Vector3(0, 1.72f, -0.04f), new Vector3(0.52f, 0.28f, 0.52f), "#3A2218");
-            return root;
+            var t = new Texture2D(96, 96, TextureFormat.RGBA32, false);
+            t.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < 96; y++)
+                for (int x = 0; x < 96; x++)
+                {
+                    float dx = Mathf.Max(0, Mathf.Abs(x - 47.5f) - 20), dy = Mathf.Max(0, Mathf.Abs(y - 47.5f) - 20);
+                    t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(28 - Mathf.Sqrt(dx * dx + dy * dy))));
+                }
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 96, 96), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect, new Vector4(32, 32, 32, 32));
         }
 
         public static Sprite Circle()

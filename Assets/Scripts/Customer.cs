@@ -22,13 +22,14 @@ namespace UstaDoner
         Transform bubble;
         static Sprite[] faces;
         static Sprite dot;
-        static readonly string[] shirts = { "#2A9D8F", "#8338EC", "#F4A261", "#3A86FF", "#6A994E", "#BC4749" };
+        static readonly string[] looks = { "character-female-a", "character-female-b", "character-female-c", "character-female-d", "character-female-e", "character-female-f",
+            "character-male-b", "character-male-c", "character-male-d", "character-male-e", "character-male-f", "character-male-g" };
         public static readonly string[] DrinkName = { "Ayran", "Şalgam", "Kola" };
 
         public static Customer Spawn(Game game, Table table, Transform parent)
         {
             if (faces == null) { faces = new[] { Art.Face(0), Art.Face(1), Art.Face(2) }; dot = Art.Circle(); }
-            var body = Art.Person(parent, "Musteri", shirts[Random.Range(0, shirts.Length)], false);
+            var body = Models.Person(parent, looks[Random.Range(0, looks.Length)], false);
             var c = body.gameObject.AddComponent<Customer>();
             c.game = game; c.table = table; table.customer = c;
             c.drink = (Drink)Random.Range(0, 3);
@@ -38,7 +39,8 @@ namespace UstaDoner
             c.path.Enqueue(new Vector3(0, 0, -3.2f));
             c.path.Enqueue(new Vector3(table.pos.x, 0, -3.2f));
             c.path.Enqueue(table.pos + new Vector3(-1.1f, 0, 0.9f));
-            c.path.Enqueue(table.pos + new Vector3(0, 0.15f, 1f));
+            c.path.Enqueue(table.pos + new Vector3(0, 0.3f, 1f));
+            Models.Anim(body, "walk");
             c.Bubble();
             return c;
         }
@@ -86,6 +88,7 @@ namespace UstaDoner
                     {
                         state = State.Waiting;
                         transform.rotation = Quaternion.Euler(0, 180, 0);
+                        Models.Anim(transform, "sit");
                         bubble.gameObject.SetActive(true);
                         UpdateOrderText();
                         game.Play(660);
@@ -128,6 +131,7 @@ namespace UstaDoner
                 face.sprite = faces[0];
                 face.transform.localPosition = Vector3.zero;
                 bar.gameObject.SetActive(false);
+                table.plate = Models.Place(transform.parent, "rest/food_dinner", table.pos + new Vector3(0, 0.75f, 0), 0, false, 0.6f);
                 bool hadPickle = table.pickle > 0;
                 if (hadPickle) { table.pickle--; table.Refresh(); }
                 tip = (hadPickle ? 15 : -10) + Mathf.RoundToInt(20 * Mathf.Clamp01(1 - waited / Patience));
@@ -146,6 +150,8 @@ namespace UstaDoner
             bar.gameObject.SetActive(false);
             order.text = "";
             table.customer = null;
+            if (table.plate != null) Destroy(table.plate);
+            Models.Anim(transform, "walk");
             transform.position = table.pos + new Vector3(-1.1f, 0, 0.9f);
             path.Enqueue(new Vector3(table.pos.x, 0, -3.2f));
             path.Enqueue(new Vector3(0, 0, -3.2f));
