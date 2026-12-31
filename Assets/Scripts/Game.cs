@@ -27,7 +27,7 @@ namespace UstaDoner
         float yaw, pitch = 18, lookIdle, menuTime, lookPitch;
         bool midDay; // gun baslamis, menuden donulebilir
         float spawnIn, cookTimer, cutTimer = -1;
-        AudioSource audioSource;
+        AudioSource audioSource, street, motor;
         Station near;
 
         void Start()
@@ -36,6 +36,8 @@ namespace UstaDoner
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             audioSource = gameObject.AddComponent<AudioSource>();
             gameObject.AddComponent<AudioListener>();
+            street = Loop("sokak", 0.35f);
+            motor = Loop("motor", 0f);
 
             var cam = new GameObject("Kamera").AddComponent<Camera>();
             cam.tag = "MainCamera";
@@ -68,6 +70,16 @@ namespace UstaDoner
             BuildStage();
             DynamicGI.UpdateEnvironment();
             ShowMenu();
+        }
+
+        AudioSource Loop(string sound, float volume)
+        {
+            var a = gameObject.AddComponent<AudioSource>();
+            a.clip = Sfx.Get(sound);
+            a.loop = true;
+            a.volume = volume;
+            a.Play();
+            return a;
         }
 
         public void ShowMenu()
@@ -128,7 +140,8 @@ namespace UstaDoner
             }
         }
 
-        public void Play(float freq) => audioSource.PlayOneShot(Art.Tone(freq, 0.15f));
+        public void Play(string sound) => audioSource.PlayOneShot(Sfx.Get(sound));
+        public void Play(float freq) => Play(freq >= 980 ? "coin" : freq == 850 ? "cash" : freq == 720 || freq == 320 ? "cut" : freq == 660 ? "bell" : freq == 180 ? "angry" : "pop");
 
         public void Missed()
         {
@@ -185,6 +198,9 @@ namespace UstaDoner
         void LateUpdate()
         {
             if (view == null || chef == null) return;
+            bool driving = Driving != null && Running;
+            motor.volume = driving ? 0.45f : 0f;
+            if (driving) motor.pitch = 0.8f + Mathf.Abs(Driving.speed) / 9f;
             UpdateCamera();
             bool first = Settings.Camera == CamMode.First && !InMenu;
             chef.Visible(!first);
@@ -271,10 +287,10 @@ namespace UstaDoner
 
         public void Horn()
         {
-            Play(Driving != null && Driving.bike ? 520 : 300);
+            Play("horn");
             if (Settings.DoubleHorn) Invoke(nameof(SecondHorn), 0.2f);
         }
-        void SecondHorn() => Play(Driving != null && Driving.bike ? 520 : 300);
+        void SecondHorn() => Play("horn");
 
         // ---- kamera ----
         public void Look(Vector2 delta)

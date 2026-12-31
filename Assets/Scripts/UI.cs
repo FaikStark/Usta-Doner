@@ -39,7 +39,7 @@ namespace UstaDoner
         void OnDisable() => down = false;
     }
 
-    public class UI : MonoBehaviour
+    public partial class UI : MonoBehaviour
     {
         public Joystick stick;
         Hold left, right, gas, brake;
@@ -101,9 +101,9 @@ namespace UstaDoner
             actionText = action.GetComponentInChildren<Text>();
             action.SetActive(false);
 
-            MakeButton(canvas, Vector2.one, new Vector2(-130, -55), new Vector2(220, 88), "TELEFON", "#1F6B45", ShowPhone, true);
-            MakeButton(canvas, Vector2.one, new Vector2(-130, -160), new Vector2(220, 88), "KAMERA", "#2A2725", () => { if (game.Running) game.NextCamera(); });
-            MakeButton(canvas, new Vector2(0, 1), new Vector2(130, -55), new Vector2(220, 88), "MENÜ", "#2A2725", () => { if (panel == null && game.Running) ShowSettings(); });
+            MakeButton(canvas, Vector2.one, new Vector2(-130, -55), new Vector2(220, 88), "TELEFON", "#15100DE6", ShowPhone, true);
+            MakeButton(canvas, Vector2.one, new Vector2(-130, -160), new Vector2(220, 88), "KAMERA", "#15100DE6", () => { if (game.Running) game.NextCamera(); });
+            MakeButton(canvas, new Vector2(0, 1), new Vector2(130, -55), new Vector2(220, 88), "MENÜ", "#15100DE6", () => { if (panel == null && game.Running) ShowSettings(); });
 
             driveButtons = new GameObject("Surus", typeof(RectTransform));
             driveButtons.transform.SetParent(canvas, false);
@@ -161,8 +161,12 @@ namespace UstaDoner
 
         Text Chip(float x, float width, string color)
         {
-            var box = Box(canvas, new Vector2(0.5f, 1), new Vector2(x, -52), new Vector2(width, 80), color);
-            return Label(box, Vector2.zero, new Vector2(width - 16, 76), "", 32);
+            var box = Box(canvas, new Vector2(0.5f, 1), new Vector2(x, -52), new Vector2(width, 80), "#15100DE6");
+            var badge = Box(box, new Vector2(0, 0.5f), new Vector2(38, 0), new Vector2(56, 56), color);
+            Circle(badge);
+            string mark = x < -400 ? "₺" : x < 0 ? "!" : x < 500 ? "◷" : "★";
+            Label(badge, Vector2.zero, new Vector2(56, 56), mark, 32);
+            return Label(box, new Vector2(30, 0), new Vector2(width - 80, 76), "", 30);
         }
 
         static void Place(RectTransform r, Vector2 anchor, Vector2 pos) { r.anchorMin = r.anchorMax = anchor; r.anchoredPosition = pos; }
@@ -212,7 +216,7 @@ namespace UstaDoner
             if (text != null) actionText.text = text;
         }
 
-        public void Toast(string text) { toast.text = text; toastUntil = Time.unscaledTime + 2.5f; }
+        public void Toast(string text) { toast.transform.SetAsLastSibling(); toast.text = text; toastUntil = Time.unscaledTime + 2.5f; }
         void Update()
         {
             if (toast != null && Time.unscaledTime > toastUntil) toast.text = "";
@@ -394,28 +398,6 @@ namespace UstaDoner
 
         void Take(int i) { game.TakeDrink(i); RefreshHud(); Resume(); }
         void Resume() { ClosePanel(); game.Pause(false); }
-
-        public void ShowPhone()
-        {
-            if (panel != null || !game.Running) return;
-            game.Pause(true);
-            DrawPhone();
-        }
-
-        void DrawPhone()
-        {
-            var d = game.data;
-            var p = OpenPanel("TELEFON");
-            Label(p, new Vector2(0, 300), new Vector2(1200, 60), "Stok: Et " + d.meat + "  Lavaş " + d.bread + "  Ayran " + d.ayran + "  Şalgam " + d.salgam + "  Kola " + d.kola + "  Turşu " + d.pickle, 32);
-            string[] items = { "Et 20 porsiyon - 700 ₺", "Lavaş 20 adet - 100 ₺", "Ayran 12'li - 120 ₺", "Şalgam 12'li - 160 ₺", "Kola 12'li - 220 ₺", "Turşu 50 porsiyon - 150 ₺" };
-            for (int i = 0; i < items.Length; i++)
-            {
-                int n = i;
-                Row(p, i % 2 == 0 ? -310 : 310, 190 - (i / 2) * 140, 580, items[i], () => { game.Buy(n); RefreshHud(); DrawPhone(); });
-            }
-            if (!d.DebtDone) Row(p, -310, -250, 580, "Banka: " + d.NextRemaining + " ₺ öde", () => { game.PayDebt(); RefreshHud(); DrawPhone(); });
-            Row(p, 310, -250, 580, "Kapat", Resume);
-        }
 
         public void ShowReport(string report, bool over)
         {
