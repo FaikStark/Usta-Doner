@@ -164,7 +164,7 @@ namespace UstaDoner
             var box = Box(canvas, new Vector2(0.5f, 1), new Vector2(x, -52), new Vector2(width, 80), "#15100DE6");
             var badge = Box(box, new Vector2(0, 0.5f), new Vector2(38, 0), new Vector2(56, 56), color);
             Circle(badge);
-            string mark = x < -400 ? "₺" : x < 0 ? "!" : x < 500 ? "◷" : "★";
+            string mark = x < -400 ? "₺" : x < 0 ? "!" : x < 500 ? "☀" : "★";
             Label(badge, Vector2.zero, new Vector2(56, 56), mark, 32);
             return Label(box, new Vector2(30, 0), new Vector2(width - 80, 76), "", 30);
         }
